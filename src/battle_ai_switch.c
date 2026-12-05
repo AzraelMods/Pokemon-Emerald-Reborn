@@ -1288,8 +1288,6 @@ static bool32 CanBattlerConsiderSwitch(enum BattlerId battler)
         return FALSE;
     if (gBattleMons[battler].volatiles.escapePrevention)
         return FALSE;
-    if (gBattleMons[battler].volatiles.root)
-        return FALSE;
     if (IsAbilityPreventingEscape(battler))
         return FALSE;
     if (gBattleStruct->battlerState[battler].commanderSpecies)

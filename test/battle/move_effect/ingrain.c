@@ -22,7 +22,7 @@ SINGLE_BATTLE_TEST("Ingrain fails if already rooted")
     }
 }
 
-SINGLE_BATTLE_TEST("Ingrain restores 1/16th HP at the end of turn")
+SINGLE_BATTLE_TEST("Ingrain restores 5% HP at the end of turn")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET) { HP(50); MaxHP(128); }
@@ -32,7 +32,7 @@ SINGLE_BATTLE_TEST("Ingrain restores 1/16th HP at the end of turn")
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_INGRAIN, player);
     } THEN {
-        EXPECT_EQ(player->hp, 58);
+        EXPECT_EQ(player->hp, 56);
     }
 }
 
@@ -40,8 +40,8 @@ SINGLE_BATTLE_TEST("Ingrain restores 30% more HP when holding Big Root")
 {
     u32 item;
     u16 expectedHp;
-    PARAMETRIZE { item = ITEM_NONE; expectedHp = 58; }
-    PARAMETRIZE { item = ITEM_BIG_ROOT; expectedHp = 60; }
+    PARAMETRIZE { item = ITEM_NONE; expectedHp = 56; }
+    PARAMETRIZE { item = ITEM_BIG_ROOT; expectedHp = 57; }
 
     GIVEN {
         ASSUME(gItemsInfo[ITEM_BIG_ROOT].holdEffect == HOLD_EFFECT_BIG_ROOT);
@@ -71,7 +71,7 @@ SINGLE_BATTLE_TEST("Ingrain can be used under Heal Block but will not heal the u
     }
 }
 
-SINGLE_BATTLE_TEST("Ingrain prevents regular switching out")
+SINGLE_BATTLE_TEST("Ingrain allows regular switching out")
 {
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
@@ -79,11 +79,56 @@ SINGLE_BATTLE_TEST("Ingrain prevents regular switching out")
         OPPONENT(SPECIES_WOBBUFFET);
     } WHEN {
         TURN { MOVE(player, MOVE_INGRAIN); }
+        TURN { SWITCH(player, 1); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_INGRAIN, player);
+        SEND_IN_MESSAGE("Wynaut");
+    } THEN {
+        u32 battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        EXPECT_EQ(player->species, SPECIES_WYNAUT);
+        EXPECT_EQ(CanBattlerEscape(battler), TRUE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ingrain prevents forced-switch moves on the turn it is used")
+{
+    enum Move move;
+    PARAMETRIZE { move = MOVE_ROAR; }
+    PARAMETRIZE { move = MOVE_WHIRLWIND; }
+    PARAMETRIZE { move = MOVE_DRAGON_TAIL; }
+    PARAMETRIZE { move = MOVE_CIRCLE_THROW; }
+
+    GIVEN {
+        PLAYER(SPECIES_MACHAMP) { Ability(ABILITY_NO_GUARD); Moves(MOVE_INGRAIN); Speed(100); }
+        PLAYER(SPECIES_WYNAUT) { Speed(60); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(move); Speed(50); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_INGRAIN); MOVE(opponent, move); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_INGRAIN, player);
     } THEN {
-        u32 battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
-        EXPECT_EQ(CanBattlerEscape(battler), FALSE);
+        enum BattlerId battler = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+        EXPECT_EQ(player->species, SPECIES_MACHAMP);
+        EXPECT_EQ((u32)gBattleMons[battler].volatiles.root, TRUE);
+        EXPECT_EQ((u32)gBattleMons[battler].volatiles.ingrainPhasingTurns, INGRAIN_PHASING_TURNS - 1);
+    }
+}
+
+SINGLE_BATTLE_TEST("Ingrain's forced-switch protection expires after three turns")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Moves(MOVE_INGRAIN); }
+        PLAYER(SPECIES_WYNAUT);
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_ROAR); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_INGRAIN); }
+        TURN { MOVE(player, MOVE_INGRAIN); }
+        TURN { MOVE(player, MOVE_INGRAIN); }
+        TURN { MOVE(player, MOVE_INGRAIN); MOVE(opponent, MOVE_ROAR); }
+    } SCENE {
+        MESSAGE("Wobbuffet's roots weakened!");
+    } THEN {
+        EXPECT_EQ(player->species, SPECIES_WYNAUT);
     }
 }
 
@@ -123,7 +168,7 @@ SINGLE_BATTLE_TEST("Ingrain's effect is passed by Baton Pass")
         SEND_IN_MESSAGE("Wynaut");
     } THEN {
         EXPECT_EQ(player->species, SPECIES_WYNAUT);
-        EXPECT_EQ(player->hp, 58);
+        EXPECT_EQ(player->hp, 56);
     }
 }
 

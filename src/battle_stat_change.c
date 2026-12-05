@@ -47,34 +47,35 @@ u32 const sAccurateStatOrder[NUM_BATTLE_STATS] =
     STAT_EVASION,
 };
 
-static void SetStrengthSapHealing(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Stat stat)
+// Heals the attacker for the amount of the stat that was actually lost by the stage change
+static void SetStrengthSapHealing(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Stat stat, u32 oldStage, u32 newStage)
 {
-    u32 healAmount = 0;
+    u32 baseStat = 0;
     switch (stat)
     {
     case STAT_ATK:
-        healAmount = gBattleMons[battlerDef].attack;
+        baseStat = gBattleMons[battlerDef].attack;
         break;
     case STAT_DEF:
-        healAmount = gBattleMons[battlerDef].defense;
+        baseStat = gBattleMons[battlerDef].defense;
         break;
     case STAT_SPATK:
-        healAmount = gBattleMons[battlerDef].spAttack;
+        baseStat = gBattleMons[battlerDef].spAttack;
         break;
     case STAT_SPDEF:
-        healAmount = gBattleMons[battlerDef].spDefense;
+        baseStat = gBattleMons[battlerDef].spDefense;
         break;
     case STAT_SPEED:
-        healAmount = gBattleMons[battlerDef].speed;
+        baseStat = gBattleMons[battlerDef].speed;
         break;
     default:
         errorf("Illegal stat requested");
         return;
     }
 
-    healAmount *= gStatStageRatios[gBattleMons[battlerDef].statStages[stat]][0];
-    healAmount /= gStatStageRatios[gBattleMons[battlerDef].statStages[stat]][1];
-    gBattleStruct->passiveHpUpdate[battlerAtk] = healAmount;
+    u32 oldValue = baseStat * gStatStageRatios[oldStage][0] / gStatStageRatios[oldStage][1];
+    u32 newValue = baseStat * gStatStageRatios[newStage][0] / gStatStageRatios[newStage][1];
+    gBattleStruct->passiveHpUpdate[battlerAtk] = oldValue > newValue ? oldValue - newValue : 0;
 }
 
 // Not the most elegant implementation but it guarantees that everything works for single and multi targets
@@ -109,7 +110,6 @@ static bool32 CheckSpecificMoveCondition(struct BattleCalcValues *cv, struct Sta
         }
         else
         {
-            SetStrengthSapHealing(cv->battlerAtk, cv->battlerDef, STAT_ATK);
             st->additionalEffectTriggers = TRUE;
         }
         break;
@@ -467,6 +467,7 @@ static void StatChanged(struct BattleCalcValues *cv, struct StatChange *st, bool
 {
     gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_STAT_CHANGED;
     gBattleScripting.battler = cv->battlerDef;
+    u32 oldStage = gBattleMons[cv->battlerDef].statStages[st->stat];
     gBattleMons[cv->battlerDef].statStages[st->stat] += st->stage;
 
     if (st->stage > 0)
@@ -479,6 +480,9 @@ static void StatChanged(struct BattleCalcValues *cv, struct StatChange *st, bool
         if (gBattleMons[cv->battlerDef].statStages[st->stat] < MIN_STAT_STAGE)
             gBattleMons[cv->battlerDef].statStages[st->stat] = MIN_STAT_STAGE;
     }
+
+    if (cv->moveEffect == EFFECT_STRENGTH_SAP && st->stat == STAT_ATK && st->stage < 0)
+        SetStrengthSapHealing(cv->battlerAtk, cv->battlerDef, STAT_ATK, oldStage, gBattleMons[cv->battlerDef].statStages[st->stat]);
 
     if (cv->moveEffect == EFFECT_STOCKPILE && st->stage > 0)
     {

@@ -83,14 +83,14 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Strength Sap users to lose HP instead of 
     s32 atkStat;
 
     PARAMETRIZE { atkStat = 100; }
-    PARAMETRIZE { atkStat = 490; } // Checks that attacker can faint with no problems.
+    PARAMETRIZE { atkStat = 2450; } // Checks that attacker can faint with no problems.
 
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_TENTACOOL) { Attack(atkStat); Ability(ABILITY_LIQUID_OOZE); }
     } WHEN {
-        TURN { MOVE(player, MOVE_STRENGTH_SAP); if (atkStat == 490) { SEND_OUT(player, 1); } }
+        TURN { MOVE(player, MOVE_STRENGTH_SAP); if (atkStat == 2450) { SEND_OUT(player, 1); } }
     } SCENE {
         MESSAGE("Wobbuffet used Strength Sap!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRENGTH_SAP, player);
@@ -99,12 +99,12 @@ SINGLE_BATTLE_TEST("Liquid Ooze causes Strength Sap users to lose HP instead of 
         ABILITY_POPUP(opponent, ABILITY_LIQUID_OOZE);
         HP_BAR(player, captureDamage: &lostHp);
         MESSAGE("Wobbuffet sucked up the liquid ooze!");
-        if (atkStat >= 490) {
+        if (atkStat >= 2450) {
             MESSAGE("Wobbuffet fainted!");
             SEND_IN_MESSAGE("Wobbuffet");
         }
     } THEN {
-        EXPECT_EQ(lostHp, atkStat);
+        EXPECT_EQ(lostHp, atkStat - atkStat * 4 / 5);
     }
 }
 

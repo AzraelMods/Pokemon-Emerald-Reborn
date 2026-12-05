@@ -1,7 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 
-SINGLE_BATTLE_TEST("Earthquake's and Bulldoze's damage is halved when Grassy Terrain is in effect", s16 damage)
+SINGLE_BATTLE_TEST("Earthquake's and Bulldoze's damage is multiplied by 0.75 when Grassy Terrain is in effect", s16 damage)
 {
     bool32 terrain;
     enum Move move;
@@ -22,7 +22,7 @@ SINGLE_BATTLE_TEST("Earthquake's and Bulldoze's damage is halved when Grassy Ter
         ANIMATION(ANIM_TYPE_MOVE, move, player);
         HP_BAR(opponent, captureDamage: &results[i].damage);
     } FINALLY {
-        EXPECT_MUL_EQ(results[0].damage, Q_4_12(0.5), results[1].damage);
-        EXPECT_MUL_EQ(results[2].damage, Q_4_12(0.5), results[3].damage);
+        EXPECT_MUL_EQ(results[0].damage, Q_4_12(0.75), results[1].damage);
+        EXPECT_MUL_EQ(results[2].damage, Q_4_12(0.75), results[3].damage);
     }
 }

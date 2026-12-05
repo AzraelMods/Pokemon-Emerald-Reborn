@@ -1269,6 +1269,15 @@ static enum CancelerResult CancelerMoveFailure(struct BattleCalcValues *cv)
             gBattleStruct->battlerState[cv->battlerAtk].stompingTantrumTimer = 2;
         }
         break;
+    case EFFECT_PROTECT_DAMAGE_REDUCTION:
+        TryResetConsecutiveUseCounter(cv->battlerAtk);
+        if (!CanUseMoveConsecutively(cv->battlerAtk))
+        {
+            battleScript = BattleScript_ButItFailed;
+            gBattleMons[cv->battlerAtk].volatiles.consecutiveMoveUses = 0;
+            gBattleStruct->battlerState[cv->battlerAtk].stompingTantrumTimer = 2;
+        }
+        break;
     case EFFECT_REST:
         if (gBattleMons[cv->battlerAtk].status1 & STATUS1_SLEEP
          || cv->abilities[cv->battlerAtk] == ABILITY_COMATOSE)
@@ -2116,7 +2125,8 @@ static bool32 CantFullyProtectFromMove(enum BattlerId battlerDef)
     if (!IsZMove(gCurrentMove) && !IsMaxMove(gCurrentMove))
         return FALSE;
     return GetProtectType(gProtectStructs[battlerDef].protected) == PROTECT_TYPE_SINGLE
-        && gProtectStructs[battlerDef].protected != PROTECT_MAX_GUARD;
+        && gProtectStructs[battlerDef].protected != PROTECT_MAX_GUARD
+        && gProtectStructs[battlerDef].protected != PROTECT_COTTON_GUARD;
 }
 
 static enum CancelerResult CancelerNotFullyProtected(struct BattleCalcValues *cv)
@@ -3542,7 +3552,7 @@ static enum MoveEndResult MoveEndMoveBlock(struct BattleCalcValues *cv)
                     gBattlerAbility = battlerDef;
                     BattleScriptCall(BattleScript_AbilityPreventsPhasingOutRet);
                 }
-                else if (gBattleMons[battlerDef].volatiles.root)
+                else if (gBattleMons[battlerDef].volatiles.ingrainPhasingTurns > 0)
                 {
                     BattleScriptCall(BattleScript_PrintMonIsRootedRet);
                 }
@@ -4662,6 +4672,8 @@ static enum MoveResult StatChangeBeforeChange(struct BattleCalcValues *cv)
 {
     switch (GetMoveEffect(cv->move))
     {
+    case EFFECT_PROTECT_DAMAGE_REDUCTION:
+        break; // The move animation is already played by the move script
     default:
         if (WillAnyStatChange())
         {

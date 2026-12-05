@@ -26,7 +26,7 @@ SINGLE_BATTLE_TEST("Strength Sap lowers Attack by 1 and restores HP based on tar
         HP_BAR(player, captureDamage: &results[i].hp);
         MESSAGE("The opposing Wobbuffet had its energy drained!");
     } THEN {
-        EXPECT_EQ(results[i].hp * -1, atkStat);
+        EXPECT_EQ(results[i].hp * -1, atkStat - atkStat * 4 / 5);
     }
 }
 
@@ -54,7 +54,7 @@ SINGLE_BATTLE_TEST("Strength Sap works exactly the same when attacker is behind 
         NOT MESSAGE("The substitute took damage for the opposing Wobbuffet!");
         MESSAGE("The opposing Wobbuffet had its energy drained!");
     } THEN {
-        EXPECT_EQ(results[i].hp * -1, atkStat);
+        EXPECT_EQ(results[i].hp * -1, atkStat - atkStat * 4 / 5);
     }
 }
 
@@ -101,15 +101,15 @@ SINGLE_BATTLE_TEST("Strength Sap lowers Attack by 1 and restores HP based on tar
         HP_BAR(player, captureDamage: &results[i].hp);
         MESSAGE("The opposing Wobbuffet had its energy drained!");
     } THEN {
-        if (statStage < DEFAULT_STAT_STAGE) {
-            EXPECT_EQ(results[i].hp * -1, (60 * gStatStageRatios[statStage + 1][0] / gStatStageRatios[statStage + 1][1]));
-        } else {
-            EXPECT_EQ(results[i].hp * -1, (60 * gStatStageRatios[statStage][0] / gStatStageRatios[statStage][1]));
-        }
+        // The heal equals the Attack lost: the effective Attack before the drop minus the effective Attack after it.
+        u32 prevStage = statStage < DEFAULT_STAT_STAGE ? statStage + 1 : statStage;
+        u32 before = 60 * gStatStageRatios[prevStage][0] / gStatStageRatios[prevStage][1];
+        u32 after = 60 * gStatStageRatios[prevStage - 1][0] / gStatStageRatios[prevStage - 1][1];
+        EXPECT_EQ(results[i].hp * -1, before - after);
     } FINALLY {
-        // This makes sure gStatStageRatios works correctly and the lower the attack stage the lower hp obtained.
+        // The lower the attack stage the less HP is obtained.
         for (j = 0; j < MAX_STAT_STAGE - 1; j++) {
-            EXPECT_GT(abs(results[j + 1].hp), abs(results[j].hp));
+            EXPECT_GE(abs(results[j + 1].hp), abs(results[j].hp));
         }
     }
 }
@@ -232,14 +232,14 @@ SINGLE_BATTLE_TEST("Strength Sap will drain users HP if target has Liquid Ooze")
     s32 atkStat;
 
     PARAMETRIZE { atkStat = 100; }
-    PARAMETRIZE { atkStat = 490; } // Checks that attacker can faint with no problems.
+    PARAMETRIZE { atkStat = 2450; } // Checks that attacker can faint with no problems.
 
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_TENTACOOL) { Attack(atkStat); Ability(ABILITY_LIQUID_OOZE); }
     } WHEN {
-        TURN { MOVE(player, MOVE_STRENGTH_SAP); if (atkStat == 490) { SEND_OUT(player, 1); } }
+        TURN { MOVE(player, MOVE_STRENGTH_SAP); if (atkStat == 2450) { SEND_OUT(player, 1); } }
     } SCENE {
         MESSAGE("Wobbuffet used Strength Sap!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRENGTH_SAP, player);
@@ -248,12 +248,12 @@ SINGLE_BATTLE_TEST("Strength Sap will drain users HP if target has Liquid Ooze")
         ABILITY_POPUP(opponent, ABILITY_LIQUID_OOZE);
         HP_BAR(player, captureDamage: &lostHp);
         MESSAGE("Wobbuffet sucked up the liquid ooze!");
-        if (atkStat >= 490) {
+        if (atkStat >= 2450) {
             MESSAGE("Wobbuffet fainted!");
             SEND_IN_MESSAGE("Wobbuffet");
         }
     } THEN {
-        EXPECT_EQ(lostHp, atkStat);
+        EXPECT_EQ(lostHp, atkStat - atkStat * 4 / 5);
     }
 }
 

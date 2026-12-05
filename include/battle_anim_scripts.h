@@ -541,6 +541,7 @@ extern const u8 gBattleAnimMove_HeatCrash[];
 extern const u8 gBattleAnimMove_LeafTornado[];
 extern const u8 gBattleAnimMove_Steamroller[];
 extern const u8 gBattleAnimMove_CottonGuard[];
+extern const u8 gBattleAnimMove_DampSpores[];
 extern const u8 gBattleAnimMove_NightDaze[];
 extern const u8 gBattleAnimMove_Psystrike[];
 extern const u8 gBattleAnimMove_TailSlap[];

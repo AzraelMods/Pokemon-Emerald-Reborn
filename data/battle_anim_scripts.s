@@ -5666,6 +5666,38 @@ CottonSporesSpiralInward:
 	delay 3
 	return
 
+gBattleAnimMove_DampSpores::
+	monbg ANIM_ATK_PARTNER
+	setalpha 12, 8
+	simple_palette_blend selector=F_PAL_BG, delay=1, initial_blend_y=0, target_blend_y=4, color=RGB(8, 28, 26)
+	waitforvisualfinish
+	loopsewithpan SE_M_POISON_POWDER, SOUND_PAN_ATTACKER, 18, 4
+	call DampSporesBurst
+	call DampSporesBurst
+	call DampSporesBurst
+	waitforvisualfinish
+	simple_palette_blend selector=F_PAL_BG, delay=1, initial_blend_y=4, target_blend_y=0, color=RGB(8, 28, 26)
+	waitforvisualfinish
+	clearmonbg ANIM_ATK_PARTNER
+	blendoff
+	end
+DampSporesBurst:
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, 40, -10, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, -35, -10, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, 15, -40, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, -10, -32, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, 25, -20, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, -40, -20, 18
+	delay 3
+	createsprite gDampSporesBurstTemplate, ANIM_ATTACKER, 2, 5, -40, 18
+	delay 3
+	return
+
 gBattleAnimMove_NightDaze::
 	createvisualtask AnimTask_BlendBattleAnimPal, 10, F_PAL_BG, 1, 0, 12, RGB_BLACK
 	waitforvisualfinish

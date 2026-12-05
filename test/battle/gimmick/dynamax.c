@@ -864,9 +864,9 @@ SINGLE_BATTLE_TEST("Dynamax: Max Overgrowth sets up Grassy Terrain")
         MESSAGE("Wobbuffet used Max Overgrowth!");
         MESSAGE("Grass grew to cover the battlefield!");
         MESSAGE("Wobbuffet is healed by the grassy terrain!");
-        HP_BAR(player, damage: -maxHP/16);
+        HP_BAR(player, damage: -maxHP * 5 / 100);
         MESSAGE("The opposing Wobbuffet is healed by the grassy terrain!");
-        HP_BAR(opponent, damage: -maxHP/16);
+        HP_BAR(opponent, damage: -maxHP * 5 / 100);
     }
 }
 

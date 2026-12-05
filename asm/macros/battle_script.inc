@@ -1991,6 +1991,13 @@
 	.4byte \failInstr
 	.endm
 
+	.macro tryhealpercenthealth battler:req, percent:req, failInstr:req
+	callnative BS_TryHealPercentHealth
+	.byte \battler
+	.byte \percent
+	.4byte \failInstr
+	.endm
+
 	.macro jumpifpranksterblocked jumpInstr:req
 	callnative BS_JumpIfPranksterBlocked
 	.4byte \jumpInstr

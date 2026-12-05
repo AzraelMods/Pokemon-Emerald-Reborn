@@ -5003,8 +5003,6 @@ bool32 CanBattlerEscape(enum BattlerId battler) // no ability check
         return FALSE;
     else if (gBattleMons[battler].volatiles.wrapped)
         return FALSE;
-    else if (gBattleMons[battler].volatiles.root)
-        return FALSE;
     else if (gFieldStatuses & STATUS_FIELD_FAIRY_LOCK)
         return FALSE;
     else if (gBattleMons[battler].volatiles.semiInvulnerable == STATE_SKY_DROP_TARGET)
@@ -5897,6 +5895,7 @@ enum ProtectType GetProtectType(enum ProtectMethod method)
     case PROTECT_OBSTRUCT:
     case PROTECT_SILK_TRAP:
     case PROTECT_MAX_GUARD:
+    case PROTECT_COTTON_GUARD:
         return PROTECT_TYPE_SINGLE;
     case PROTECT_WIDE_GUARD:
     case PROTECT_QUICK_GUARD:
@@ -6144,21 +6143,19 @@ static inline u32 IsFieldMudSportAffected(enum Type moveType)
     return FALSE;
 }
 
-static inline u32 IsFieldWaterSportAffected(enum Type moveType)
+static inline u32 IsWaterSportAffected(enum BattlerId battlerAtk, enum Type moveType)
 {
     if (moveType != TYPE_FIRE)
         return FALSE;
 
-    if (gFieldStatuses & STATUS_FIELD_WATERSPORT)
-        return TRUE;
+    // Gen 6+ Water Sport only weakens the Fire moves of the side opposing the user
+    if (B_SPORT_TURNS >= GEN_6)
+        return gSideStatuses[GetBattlerSide(battlerAtk) ^ BIT_SIDE] & SIDE_STATUS_WATER_SPORT;
 
-    if (B_SPORT_TURNS < GEN_6)
+    for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
     {
-        for (enum BattlerId battler = 0; battler < gBattlersCount; battler++)
-        {
-            if (gBattleMons[battler].volatiles.waterSport)
-                return TRUE;
-        }
+        if (gBattleMons[battler].volatiles.waterSport)
+            return TRUE;
     }
 
     return FALSE;
@@ -6474,7 +6471,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     case EFFECT_MAGNITUDE:
     case EFFECT_EARTHQUAKE:
         if (ctx->fieldStatuses & STATUS_FIELD_GRASSY_TERRAIN && !IsSemiInvulnerable(battlerDef, CHECK_ALL))
-            modifier = uq4_12_multiply(modifier, UQ_4_12(0.5));
+            modifier = uq4_12_multiply(modifier, UQ_4_12(0.75));
         break;
     case EFFECT_KNOCK_OFF:
         if (B_KNOCK_OFF_DMG >= GEN_6
@@ -6497,7 +6494,7 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     if (GetMoveEffect(ctx->chosenMove) == EFFECT_ME_FIRST)
         modifier = uq4_12_multiply(modifier, UQ_4_12(1.5));
     if (IsGrassyTerrainAffected(battlerAtk, ctx->abilities[battlerAtk], ctx->holdEffects[battlerAtk], ctx->fieldStatuses) && moveType == TYPE_GRASS)
-        modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
+        modifier = uq4_12_multiply(modifier, UQ_4_12(1.25));
     // 25% more power in the sun
     if ((GetAttackerWeather(ctx->holdEffects[ctx->battlerAtk], ctx->abilities[ctx->battlerAtk], ctx->weather) & B_WEATHER_SUN)
      && MoveHas25MorePowerInSun(move))
@@ -6511,8 +6508,8 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         modifier = uq4_12_multiply(modifier, (B_TERRAIN_TYPE_BOOST >= GEN_8 ? UQ_4_12(1.3) : UQ_4_12(1.5)));
     if (IsFieldMudSportAffected(ctx->moveType))
         modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
-    if (IsFieldWaterSportAffected(ctx->moveType))
-        modifier = uq4_12_multiply(modifier, UQ_4_12(GetConfig(B_SPORT_DMG_REDUCTION) >= GEN_5 ? 0.33 : 0.5));
+    if (IsWaterSportAffected(ctx->battlerAtk, ctx->moveType))
+        modifier = uq4_12_multiply(modifier, UQ_4_12(0.66));
 
     // attacker's abilities
     switch (ctx->abilities[battlerAtk])
@@ -7384,9 +7381,22 @@ static inline uq4_12_t GetZMaxMoveAgainstProtectionModifier(struct DamageContext
         return UQ_4_12(1.0);
 
     u32 protected = gProtectStructs[ctx->battlerDef].protected;
-    if (GetProtectType(protected) == PROTECT_TYPE_SINGLE && protected != PROTECT_MAX_GUARD)
+    if (GetProtectType(protected) == PROTECT_TYPE_SINGLE && protected != PROTECT_MAX_GUARD && protected != PROTECT_COTTON_GUARD)
         return UQ_4_12(0.25);
     return UQ_4_12(1.0);
+}
+
+static inline uq4_12_t GetProtectDamageReductionModifier(struct DamageContext *ctx)
+{
+    if (gProtectStructs[ctx->battlerDef].protected != PROTECT_COTTON_GUARD || MoveIgnoresProtect(ctx->move))
+        return UQ_4_12(1.0);
+
+    // Same bypass as full protection
+    if ((ctx->abilities[ctx->battlerAtk] == ABILITY_UNSEEN_FIST || ctx->abilities[ctx->battlerAtk] == ABILITY_PIERCING_DRILL)
+     && IsMoveMakingContact(ctx->battlerAtk, ctx->battlerDef, ctx->abilities[ctx->battlerAtk], ctx->holdEffects[ctx->battlerAtk], ctx->move))
+        return UQ_4_12(1.0);
+
+    return UQ_4_12(0.5);
 }
 
 static inline uq4_12_t GetMinimizeModifier(enum Move move, enum BattlerId battlerDef)
@@ -7705,6 +7715,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     DAMAGE_APPLY_MODIFIER(ctx->typeEffectivenessModifier);
     DAMAGE_APPLY_MODIFIER(GetBurnOrFrostBiteModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetZMaxMoveAgainstProtectionModifier(ctx));
+    DAMAGE_APPLY_MODIFIER(GetProtectDamageReductionModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetOtherModifiers(ctx));
 
     return dmg;

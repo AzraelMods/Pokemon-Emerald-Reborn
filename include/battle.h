@@ -167,12 +167,13 @@ struct SideTimer
     u16 rainbowTimer;
     u16 seaOfFireTimer;
     u16 swampTimer;
+    u16 waterSportTimer;
+    enum Move waterSportMove; // Move that set Water Sport, used for the end message
 };
 
 struct FieldTimer
 {
     u16 mudSportTimer;
-    u16 waterSportTimer;
     u16 wonderRoomTimer;
     u16 magicRoomTimer;
     u16 trickRoomTimer;

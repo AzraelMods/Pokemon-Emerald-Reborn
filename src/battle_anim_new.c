@@ -25,6 +25,7 @@
 // function declarations
 static void AnimTask_DynamaxGrowthStep(u8 taskId);
 static void SpriteCB_SpriteToCentreOfSide(struct Sprite *sprite);
+static void SpriteCB_SporeBurst(struct Sprite *sprite);
 static void SpriteCB_SpriteOnMonForDuration(struct Sprite *sprite);
 static void SpriteCB_ToxicThreadWrap(struct Sprite *sprite);
 static void SpriteCB_GrowingSuperpower(struct Sprite *sprite);
@@ -614,6 +615,29 @@ const struct SpriteTemplate gCottonGuardSporeTemplate =
     .anims = gSporeParticleAnimTable,
     .affineAnims = gPowerAbsorptionOrbAffineAnimTable,
     .callback = AnimPowerAbsorptionOrb
+};
+
+// Damp Spores
+// Shrinks by 13/256 each frame, so the duration given to the sprite must be under 20 frames
+static const union AffineAnimCmd sDampSporesShrinkAffineAnimCmds[] =
+{
+    AFFINEANIMCMD_FRAME(-13, -13, 0, 1),
+    AFFINEANIMCMD_JUMP(0),
+};
+
+static const union AffineAnimCmd *const sDampSporesShrinkAffineAnimTable[] =
+{
+    sDampSporesShrinkAffineAnimCmds,
+};
+
+const struct SpriteTemplate gDampSporesBurstTemplate =
+{
+    .tileTag = ANIM_TAG_SPORE,
+    .paletteTag = ANIM_TAG_SPORE,
+    .oam = &gOamData_AffineOff_ObjNormal_16x16,
+    .anims = gSporeParticleAnimTable,
+    .affineAnims = sDampSporesShrinkAffineAnimTable,
+    .callback = SpriteCB_SporeBurst
 };
 
 // Night Daze
@@ -6572,6 +6596,24 @@ static void SpriteCB_SpriteToCentreOfSide(struct Sprite *sprite)
     {
         DestroySpriteAndMatrix(sprite);
     }
+}
+
+// Starts at the centre of the attacker and moves linearly away from it.
+// args: x offset, y offset (destination relative to the centre of the attacker), duration
+static void SpriteCB_SporeBurst(struct Sprite *sprite)
+{
+    s16 xOffset = gBattleAnimArgs[0];
+
+    if (!IsOnPlayerSide(gBattleAnimAttacker))
+        xOffset = -xOffset;
+
+    sprite->x = GetBattlerSpriteCoord2(gBattleAnimAttacker, BATTLER_COORD_X_2);
+    sprite->y = GetBattlerSpriteCoord2(gBattleAnimAttacker, BATTLER_COORD_Y_PIC_OFFSET);
+    sprite->data[0] = gBattleAnimArgs[2];
+    sprite->data[2] = sprite->x + xOffset;
+    sprite->data[4] = sprite->y + gBattleAnimArgs[1];
+    sprite->callback = StartAnimLinearTranslation;
+    StoreSpriteCallbackInData6(sprite, DestroySpriteAndMatrix);
 }
 
 static void SpriteCB_SpriteOnMonForDuration(struct Sprite *sprite)

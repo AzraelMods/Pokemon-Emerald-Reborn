@@ -6911,6 +6911,11 @@ static void Cmd_setprotectlike(void)
         gBattleMons[gBattlerAttacker].volatiles.endured = TRUE;
         gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_BRACED_ITSELF;
     }
+    else if (GetMoveEffect(gCurrentMove) == EFFECT_PROTECT_DAMAGE_REDUCTION)
+    {
+        gProtectStructs[gBattlerAttacker].protected = protectMethod;
+        gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_BRACED_ITSELF;
+    }
     else if (GetProtectType(protectMethod) == PROTECT_TYPE_SIDE)
     {
         gProtectStructs[gBattlerAttacker].protected = protectMethod;
@@ -9247,6 +9252,9 @@ static void Cmd_trysetvolatile(void)
         SetMonVolatile(battler, cmd->_volatile, TRUE);
         switch (cmd->_volatile)
         {
+        case VOLATILE_ROOT:
+            gBattleMons[battler].volatiles.ingrainPhasingTurns = INGRAIN_PHASING_TURNS;
+            break;
         case VOLATILE_MAGNET_RISE:
             gBattleMons[battler].volatiles.magnetRiseTimer = B_MAGNET_RISE_TIMER;
             break;
@@ -9465,10 +9473,12 @@ static void Cmd_settypebasedhalvers(void)
         {
             if (B_SPORT_TURNS >= GEN_6)
             {
-                if (!(gFieldStatuses & STATUS_FIELD_WATERSPORT))
+                enum BattleSide side = GetBattlerSide(gBattlerAttacker);
+                if (!(gSideStatuses[side] & SIDE_STATUS_WATER_SPORT))
                 {
-                    gFieldStatuses |= STATUS_FIELD_WATERSPORT;
-                    gFieldTimers.waterSportTimer = 5;
+                    gSideStatuses[side] |= SIDE_STATUS_WATER_SPORT;
+                    gSideTimers[side].waterSportTimer = 5;
+                    gSideTimers[side].waterSportMove = gCurrentMove;
                     gBattleCommunication[MULTISTRING_CHOOSER] = B_MSG_WEAKEN_FIRE;
                     worked = TRUE;
                 }
@@ -13499,6 +13509,17 @@ void BS_TryHealQuarterHealth(void)
         gBattlescriptCurrInstr = cmd->nextInstr;   // can heal
 }
 
+void BS_TryHealPercentHealth(void)
+{
+    NATIVE_ARGS(u8 battler, u8 percent, const u8 *failInstr);
+    enum BattlerId battler = GetBattlerForBattleScript(cmd->battler);
+    SetHealAmount(battler, GetNonDynamaxMaxHP(battler) * cmd->percent / 100);
+    if (gBattleMons[battler].hp == gBattleMons[battler].maxHP)
+        gBattlescriptCurrInstr = cmd->failInstr;
+    else
+        gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 void BS_JumpIfPranksterBlocked(void)
 {
     NATIVE_ARGS(const u8 *jumpInstr);
@@ -13901,4 +13922,3 @@ void BS_RestoreStatChangeQueue(void)
     ClearOtherStatChangeValues(gBattlerAttacker);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
-

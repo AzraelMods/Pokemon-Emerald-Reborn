@@ -479,6 +479,15 @@ const struct BattleMoveEffect gBattleMoveEffects[NUM_BATTLE_MOVE_EFFECTS] =
         .usesProtectCounter = TRUE,
     },
 
+    [EFFECT_PROTECT_DAMAGE_REDUCTION] =
+    {
+        .battleScript = BattleScript_EffectProtectDamageReduction,
+        .battleTvScore = 3,
+        .battleFactoryStyle = FACTORY_STYLE_ENDURANCE,
+        .encourageEncore = TRUE,
+        .usesProtectCounter = TRUE,
+    },
+
     [EFFECT_ROLLOUT] =
     {
         .battleScript = BattleScript_EffectHit,

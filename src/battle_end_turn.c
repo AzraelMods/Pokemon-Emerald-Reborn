@@ -401,7 +401,7 @@ static bool32 HandleEndTurnFirstEventBlock(enum BattlerId battler)
          && !IsSemiInvulnerable(battler, CHECK_ALL)
          && IsBattlerGrounded(battler, GetBattlerAbility(battler), GetBattlerHoldEffect(battler)))
         {
-            SetHealAmount(battler, GetNonDynamaxMaxHP(battler) / 16);
+            SetHealAmount(battler, max(1, GetNonDynamaxMaxHP(battler) * 5 / 100));
             BattleScriptCall(BattleScript_GrassyTerrainHeals);
             effect = TRUE;
         }
@@ -460,12 +460,20 @@ static bool32 HandleEndTurnIngrain(enum BattlerId battler)
 
     gBattleStruct->eventState.endTurnBattler++;
 
+    if (gBattleMons[battler].volatiles.ingrainPhasingTurns > 0
+     && --gBattleMons[battler].volatiles.ingrainPhasingTurns == 0)
+    {
+        gBattleScripting.battler = battler;
+        BattleScriptCall(BattleScript_IngrainPhasingEnds);
+        effect = TRUE;
+    }
+
     if (gBattleMons[battler].volatiles.root
      && !gBattleMons[battler].volatiles.healBlock
      && !IsBattlerAtMaxHp(battler)
      && IsBattlerPresent(battler))
     {
-        SetHealAmount(battler, GetDrainedBigRootHp(battler, GetNonDynamaxMaxHP(battler) / 16));
+        SetHealAmount(battler, GetDrainedBigRootHp(battler, GetNonDynamaxMaxHP(battler) / 20));
         BattleScriptCall(BattleScript_IngrainTurnHeal);
         effect = TRUE;
     }
@@ -1124,6 +1132,18 @@ static bool32 HandleEndTurnSecondEventBlock(enum BattlerId battler)
         }
         gBattleStruct->eventState.endTurnBlock++;
         break;
+    case SECOND_EVENT_BLOCK_WATER_SPORT:
+        if (gSideTimers[side].waterSportTimer > 0 && --gSideTimers[side].waterSportTimer == 0)
+        {
+            gBattleScripting.battler = GetBattlerSideForMessage(side);
+            gSideStatuses[side] &= ~SIDE_STATUS_WATER_SPORT;
+            BattleScriptCall(BattleScript_SideStatusWoreOff);
+            gBattleCommunication[MULTISTRING_CHOOSER] = side;
+            PREPARE_MOVE_BUFFER(gBattleTextBuff1, gSideTimers[side].waterSportMove);
+            effect = TRUE;
+        }
+        gBattleStruct->eventState.endTurnBlock++;
+        break;
     case SECOND_EVENT_BLOCK_AURORA_VEIL:
         if (gSideTimers[side].auroraVeilTimer > 0 && --gSideTimers[side].auroraVeilTimer == 0)
         {
@@ -1168,22 +1188,6 @@ static bool32 HandleEndTurnGravity(enum BattlerId battler)
     {
         gFieldStatuses &= ~STATUS_FIELD_GRAVITY;
         BattleScriptCall(BattleScript_GravityEnds);
-        effect = TRUE;
-    }
-
-    return effect;
-}
-
-static bool32 HandleEndTurnWaterSport(enum BattlerId battler)
-{
-    bool32 effect = FALSE;
-
-    gBattleStruct->eventState.endTurn++;
-
-    if (gFieldTimers.waterSportTimer > 0 && --gFieldTimers.waterSportTimer == 0)
-    {
-        gFieldStatuses &= ~STATUS_FIELD_WATERSPORT;
-        BattleScriptCall(BattleScript_WaterSportEnds);
         effect = TRUE;
     }
 
@@ -1593,7 +1597,6 @@ static bool32 (*const sEndTurnEffectHandlers[])(enum BattlerId battler) =
     [ENDTURN_SECOND_EVENT_BLOCK] = HandleEndTurnSecondEventBlock,
     [ENDTURN_TRICK_ROOM] = HandleEndTurnTrickRoom,
     [ENDTURN_GRAVITY] = HandleEndTurnGravity,
-    [ENDTURN_WATER_SPORT] = HandleEndTurnWaterSport,
     [ENDTURN_MUD_SPORT] = HandleEndTurnMudSport,
     [ENDTURN_WONDER_ROOM] = HandleEndTurnWonderRoom,
     [ENDTURN_MAGIC_ROOM] = HandleEndTurnMagicRoom,

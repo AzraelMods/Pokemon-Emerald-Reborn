@@ -287,6 +287,7 @@ enum  BattleMoveEffects
     EFFECT_CEASELESS_EDGE, // Same applies to spikes
     EFFECT_SPECIES_POWER_OVERRIDE, // Uses argument field to for the species, power and (number of hits, used only for multi hit moves)
     EFFECT_SCALE_SHOT,
+    EFFECT_PROTECT_DAMAGE_REDUCTION, // Like Protect but halves damage instead of blocking it. Uses the argument field for the protect method and additionalEffects for the stat change.
     NUM_BATTLE_MOVE_EFFECTS,
 };
 

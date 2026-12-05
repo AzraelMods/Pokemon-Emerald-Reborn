@@ -49,3 +49,20 @@ DOUBLE_BATTLE_TEST("Sparkly Swirl cures the entire party of the user from primar
             EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_STATUS), STATUS1_NONE);
     }
 }
+
+DOUBLE_BATTLE_TEST("Sparkly Swirl restores 15% HP to the user")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { HP(50); MaxHP(100); Speed(100); }
+        PLAYER(SPECIES_WYNAUT) { HP(50); MaxHP(100); Speed(90); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); Speed(1); }
+        OPPONENT(SPECIES_WYNAUT) { Moves(MOVE_CELEBRATE); Speed(1); }
+    } WHEN {
+        TURN { MOVE(playerLeft, MOVE_SPARKLY_SWIRL, target: opponentLeft); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_SPARKLY_SWIRL, playerLeft);
+    } THEN {
+        EXPECT_EQ(playerLeft->hp, 65);
+        EXPECT_EQ(playerRight->hp, 50);
+    }
+}

@@ -684,10 +684,11 @@ BattleScript_EffectJungleHealing::
 	attackanimation
 	waitanimation
 	copybyte gBattlerTarget, gBattlerAttacker
+	savetarget
 	setbyte gBattleCommunication, 0
 JungleHealing_RestoreTargetHealth:
 	copybyte gBattlerAttacker, gBattlerTarget
-	tryhealquarterhealth BS_TARGET, BattleScript_JungleHealing_TryCureStatus
+	tryhealpercenthealth BS_TARGET, 10, BattleScript_JungleHealing_TryCureStatus
 	healthbarupdate BS_TARGET, PASSIVE_HP_UPDATE
 	datahpupdate BS_TARGET, PASSIVE_HP_UPDATE
 	printstring STRINGID_PKMNREGAINEDHEALTH
@@ -701,10 +702,14 @@ BattleScript_JungleHealingCureStatus:
 	printfromtable gCureStatusStringIds
 	waitmessage B_WAIT_TIME_LONG
 BattleScript_JungleHealingTryRestoreAlly:
-	jumpifbyte CMP_NOT_EQUAL, gBattleCommunication, 0x0, BattleScript_MoveEnd
+	jumpifbyte CMP_NOT_EQUAL, gBattleCommunication, 0x0, BattleScript_JungleHealingEnd
 	addbyte gBattleCommunication, 1
-	jumpifnoally BS_TARGET, BattleScript_MoveEnd
+	jumpifnoally BS_TARGET, BattleScript_JungleHealingEnd
 	setallytonexttarget JungleHealing_RestoreTargetHealth
+BattleScript_JungleHealingEnd:
+	restoretarget
+	setmoveeffect MOVE_EFFECT_STAT_PLUS
+	seteffectprimary BS_TARGET, BS_TARGET
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectLifeDew::
@@ -1659,7 +1664,7 @@ BattleScript_EffectRoar::
 	jumpifcommanderactive BS_TARGET, BattleScript_ButItFailed
 	jumpifability BS_TARGET, ABILITY_GUARD_DOG, BattleScript_ButItFailed
 	jumpifability BS_TARGET, ABILITY_SUCTION_CUPS, BattleScript_AbilityPreventsPhasingOut
-	jumpifvolatile BS_TARGET, VOLATILE_ROOT, BattleScript_PrintMonIsRooted
+	jumpifvolatile BS_TARGET, VOLATILE_INGRAIN_PHASING, BattleScript_PrintMonIsRooted
 	jumpiftargetdynamaxed BattleScript_RoarBlockedByDynamax
 	accuracycheck
 	jumpifbattletype BATTLE_TYPE_ARENA, BattleScript_ButItFailed
@@ -2097,6 +2102,8 @@ BattleScript_CheckHealBellMon2Unaffected::
 BattleScript_PartyHealEnd::
 	updatestatusicon BS_ATTACKER_WITH_PARTNER
 	waitstate
+	jumpifbytenotequal gBattlerTarget, gBattlerAttacker, BattleScript_MoveEnd
+	call BattleScript_HealAttacker15Percent
 	goto BattleScript_MoveEnd
 
 BattleScript_MoveEffectAromatherapy::
@@ -2106,6 +2113,16 @@ BattleScript_MoveEffectAromatherapy::
 	waitmessage B_WAIT_TIME_LONG
 	updatestatusicon BS_ATTACKER_WITH_PARTNER
 	waitstate
+	call BattleScript_HealAttacker15Percent
+	return
+
+BattleScript_HealAttacker15Percent::
+	tryhealpercenthealth BS_ATTACKER, 15, BattleScript_HealAttacker15PercentEnd
+	healthbarupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	datahpupdate BS_ATTACKER, PASSIVE_HP_UPDATE
+	printstring STRINGID_PKMNREGAINEDHEALTH
+	waitmessage B_WAIT_TIME_LONG
+BattleScript_HealAttacker15PercentEnd:
 	return
 
 BattleScript_EffectMeanLook::
@@ -2162,6 +2179,16 @@ BattleScript_EffectEndure::
 	waitanimation
 	printfromtable gProtectLikeUsedStringIds
 	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+BattleScript_EffectProtectDamageReduction::
+	attackcanceler
+	setprotectlike
+	attackanimation
+	waitanimation
+	printfromtable gProtectLikeUsedStringIds
+	waitmessage B_WAIT_TIME_LONG
+	trymovestatchanges
 	goto BattleScript_MoveEnd
 
 BattleScript_EffectSpikes::
@@ -3303,11 +3330,6 @@ BattleScript_MudSportEnds::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
-BattleScript_WaterSportEnds::
-	printstring STRINGID_WATERSPORTENDS
-	waitmessage B_WAIT_TIME_LONG
-	return
-
 BattleScript_GravityEnds::
 	printstring STRINGID_GRAVITYENDS
 	waitmessage B_WAIT_TIME_LONG
@@ -4395,6 +4417,11 @@ BattleScript_EmbargoEndTurn::
 
 BattleScript_TelekinesisEndTurn::
 	printstring STRINGID_TELEKINESISENDS
+	waitmessage B_WAIT_TIME_LONG
+	return
+
+BattleScript_IngrainPhasingEnds::
+	printstring STRINGID_INGRAINPHASINGENDS
 	waitmessage B_WAIT_TIME_LONG
 	return
 

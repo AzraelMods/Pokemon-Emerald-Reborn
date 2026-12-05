@@ -2137,7 +2137,7 @@ static s32 AI_CheckBadMove(enum BattlerId battlerAtk, enum BattlerId battlerDef,
             ADJUST_SCORE(-10);
         break;
     case EFFECT_WATER_SPORT:
-        if (gFieldStatuses & STATUS_FIELD_WATERSPORT
+        if (gSideStatuses[GetBattlerSide(battlerAtk)] & SIDE_STATUS_WATER_SPORT
           || gBattleMons[battlerAtk].volatiles.waterSport
           || DoesPartnerHaveSameMoveEffect(GetPartnerBattler(battlerAtk), battlerDef, move, aiData->partnerMove))
             ADJUST_SCORE(-10);
@@ -4303,9 +4303,10 @@ static s32 AI_CalcMoveEffectScore(enum BattlerId battlerAtk, enum BattlerId batt
     {
         u32 atkStat = gBattleMons[battlerDef].attack;
         u32 atkStage = gBattleMons[battlerDef].statStages[STAT_ATK];
-        atkStat *= gStatStageRatios[atkStage][0];
-        atkStat /= gStatStageRatios[atkStage][1];
-        u32 healPercent = atkStat * 100 / gBattleMons[battlerAtk].maxHP;
+        u32 newAtkStage = atkStage > MIN_STAT_STAGE ? atkStage - 1 : atkStage;
+        u32 healAmount = atkStat * gStatStageRatios[atkStage][0] / gStatStageRatios[atkStage][1];
+        healAmount -= atkStat * gStatStageRatios[newAtkStage][0] / gStatStageRatios[newAtkStage][1];
+        u32 healPercent = healAmount * 100 / gBattleMons[battlerAtk].maxHP;
         if (ShouldRecover(battlerAtk, battlerDef, move, healPercent))
         {
             ADJUST_SCORE(GOOD_EFFECT);

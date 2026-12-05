@@ -196,6 +196,8 @@ enum VolatileFlags
     V_BATON_PASSABLE = (1 << 0),
 };
 
+#define INGRAIN_PHASING_TURNS 3
+
 /* Volatile status ailments
  * These are removed after exiting the battle or switching
  *  Enum,                                   Type                           Type, max value, flags */
@@ -242,6 +244,7 @@ enum VolatileFlags
     F(VOLATILE_MINIMIZE,                    minimize,                      (u32, 1)) \
     F(VOLATILE_CHARGE_TIMER,                chargeTimer,                   (u32, 3)) \
     F(VOLATILE_ROOT,                        root,                          (u32, 1), V_BATON_PASSABLE) \
+    F(VOLATILE_INGRAIN_PHASING,             ingrainPhasingTurns,           (u32, INGRAIN_PHASING_TURNS)) \
     F(VOLATILE_YAWN,                        yawn,                          (u32, 2)) \
     F(VOLATILE_IMPRISON,                    imprison,                      (u32, 1)) \
     F(VOLATILE_GRUDGE,                      grudge,                        (u32, 1)) \
@@ -400,6 +403,7 @@ enum QueuedSwitch
 #define SIDE_STATUS_RAINBOW                 (1 << 8)
 #define SIDE_STATUS_SEA_OF_FIRE             (1 << 9)
 #define SIDE_STATUS_SWAMP                   (1 << 10)
+#define SIDE_STATUS_WATER_SPORT             (1 << 11)
 
 #define SIDE_STATUS_SCREEN_ANY     (SIDE_STATUS_REFLECT | SIDE_STATUS_LIGHTSCREEN | SIDE_STATUS_AURORA_VEIL)
 #define SIDE_STATUS_PLEDGE_ANY     (SIDE_STATUS_RAINBOW | SIDE_STATUS_SEA_OF_FIRE | SIDE_STATUS_SWAMP)

@@ -84,6 +84,29 @@ DOUBLE_BATTLE_TEST("Heal Bell/Aromatherapy cures the entire party of the user fr
     }
 }
 
+DOUBLE_BATTLE_TEST("Heal Bell and Aromatherapy restore 15% HP to the user only")
+{
+    enum Move move;
+    PARAMETRIZE { move = MOVE_HEAL_BELL; }
+    PARAMETRIZE { move = MOVE_AROMATHERAPY; }
+
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { HP(50); MaxHP(100); Status1(STATUS1_POISON); Speed(100); }
+        PLAYER(SPECIES_WYNAUT) { HP(50); MaxHP(100); Status1(STATUS1_POISON); Speed(90); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); Speed(1); }
+        OPPONENT(SPECIES_WYNAUT) { Moves(MOVE_CELEBRATE); Speed(1); }
+    } WHEN {
+        TURN { MOVE(playerLeft, move); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, move, playerLeft);
+    } THEN {
+        EXPECT_EQ(playerLeft->hp, 65);
+        EXPECT_EQ(playerRight->hp, 50);
+        EXPECT_EQ(playerLeft->status1, STATUS1_NONE);
+        EXPECT_EQ(playerRight->status1, STATUS1_NONE);
+    }
+}
+
 DOUBLE_BATTLE_TEST("Heal Bell does not cure Soundproof partners (Gen 4, Gen 6+)")
 {
     enum Ability ability;
